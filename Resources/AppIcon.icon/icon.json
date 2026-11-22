@@ -1,75 +1,51 @@
 {
   "fill" : {
-    "linear-gradient" : [
-      "display-p3:0.00000,0.51765,1.00000,1.00000",
-      "srgb:0.00000,0.30980,1.00000,1.00000"
-    ],
-    "orientation" : {
-      "start" : {
-        "x" : 0.5,
-        "y" : 1
-      },
-      "stop" : {
-        "x" : 0.5,
-        "y" : 0
-      }
-    }
+    "automatic-gradient" : "display-p3:0.15674,0.36328,0.92578,1.00000"
   },
   "groups" : [
     {
+      "hidden" : false,
       "layers" : [
         {
-          "image-name" : "DefaultIcon-vector.svg",
-          "name" : "DefaultIcon-vector",
-          "position" : {
-            "scale" : 0.7,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
+          "image-name" : "Intersect.svg",
+          "name" : "Intersect"
         }
       ],
+      "position" : {
+        "scale" : 0.98,
+        "translation-in-points" : [
+          0,
+          0
+        ]
+      },
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "none",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
+        "value" : 0.5
       }
     },
     {
+      "hidden" : false,
       "layers" : [
         {
           "fill-specializations" : [
             {
               "value" : {
-                "linear-gradient" : [
-                  "display-p3:0.42745,0.70196,1.00000,1.00000",
-                  "srgb:0.42745,0.62353,1.00000,0.50000"
-                ]
+                "solid" : "display-p3:1.00000,1.00000,1.00000,0.23748"
               }
             },
             {
               "appearance" : "dark",
               "value" : {
-                "linear-gradient" : [
-                  "gray:0.50000,1.00000",
-                  "gray:0.50000,0.50000"
-                ]
+                "solid" : "display-p3:0.24622,0.50977,0.87598,0.12866"
               }
             }
           ],
-          "image-name" : "LiveContainer-border-smooth.svg",
-          "name" : "LiveContainer-border-smooth",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
+          "image-name" : "App.svg",
+          "name" : "App"
         }
       ],
       "shadow" : {
@@ -78,8 +54,60 @@
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
+        "value" : 0.5
       }
+    },
+    {
+      "blur-material" : 0.5,
+      "hidden" : false,
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : "none"
+            }
+          ],
+          "glass" : false,
+          "image-name" : "Group 10-2.svg",
+          "name" : "Group 10-2"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.9
+      }
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "LiveContainer.svg",
+          "name" : "LiveContainer"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency-specializations" : [
+        {
+          "value" : {
+            "enabled" : true,
+            "value" : 0.5
+          }
+        },
+        {
+          "appearance" : "tinted",
+          "value" : {
+            "enabled" : true,
+            "value" : 0.7
+          }
+        }
+      ]
     }
   ],
   "supported-platforms" : {
