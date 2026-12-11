@@ -21,6 +21,8 @@ struct LCPath {
     public static let appGroupPath = docPath.appendingPathComponent("Data/AppGroup")
     public static let tweakPath = docPath.appendingPathComponent("Tweaks")
     public static let pairingFilePath = docPath.appendingPathComponent("SideStore/Documents/ALTPairingFile.mobiledevicepairing")
+    // SideStore moves ALTPairingFile.mobiledevicepairing here on launch and deletes the original
+    public static let sideStoreLockdownPairingFilePath = docPath.appendingPathComponent("SideStore/Documents/PairingFile_Lockdown.plist")
     
     public static let lcGroupDocPath = {
         let fm = FileManager()

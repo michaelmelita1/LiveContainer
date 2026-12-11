@@ -42,6 +42,10 @@ int StikJITHeadlessMain(void) {
     }
     
     NSURL *pairingFile = [sandboxURL URLByAppendingPathComponent:@"ALTPairingFile.mobiledevicepairing"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) {
+        // SideStore moves the pairing file here on launch and deletes the original
+        pairingFile = [sandboxURL URLByAppendingPathComponent:@"PairingFile_Lockdown.plist"];
+    }
     NSURL *ddiPath = [sandboxURL URLByAppendingPathComponent:@"DMG"];
     if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) {
         return StikJITExitWithError(@"Pairing file is not set.");

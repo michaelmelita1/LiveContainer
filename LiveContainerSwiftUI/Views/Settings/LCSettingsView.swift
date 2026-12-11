@@ -81,7 +81,8 @@ struct LCSettingsView: View {
     
     init() {
         _certificateDataFound = State(initialValue: LCSharedUtils.certificatePassword() != nil)
-        _pairingFileFound = State(initialValue: (try? LCPath.pairingFilePath.checkResourceIsReachable()) ?? false)
+        _pairingFileFound = State(initialValue: ((try? LCPath.pairingFilePath.checkResourceIsReachable()) ?? false) ||
+                                                ((try? LCPath.sideStoreLockdownPairingFilePath.checkResourceIsReachable()) ?? false))
         _store = State(initialValue: LCUtils.store())
     }
     
@@ -209,6 +210,7 @@ struct LCSettingsView: View {
                             } else {
                                 Button {
                                     try? FileManager.default.removeItem(at: LCPath.pairingFilePath)
+                                    try? FileManager.default.removeItem(at: LCPath.sideStoreLockdownPairingFilePath)
                                     pairingFileFound = false
                                 } label: {
                                     Text("lc.settings.removePairingFile".loc)
