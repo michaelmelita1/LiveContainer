@@ -20,9 +20,27 @@ struct LCPath {
     public static let dataPath = docPath.appendingPathComponent("Data/Application")
     public static let appGroupPath = docPath.appendingPathComponent("Data/AppGroup")
     public static let tweakPath = docPath.appendingPathComponent("Tweaks")
-    public static let pairingFilePath = docPath.appendingPathComponent("SideStore/Documents/ALTPairingFile.mobiledevicepairing")
-    // SideStore moves ALTPairingFile.mobiledevicepairing here on launch and deletes the original
-    public static let sideStoreLockdownPairingFilePath = docPath.appendingPathComponent("SideStore/Documents/PairingFile_Lockdown.plist")
+    // LiveContainer's own copy for StikJIT (built-in). SideStore never touches this name.
+    public static let pairingFilePath = docPath.appendingPathComponent("SideStore/Documents/LCPairingFile.mobiledevicepairing")
+    // SideStore's pairing files. On launch SideStore moves ALTPairingFile.mobiledevicepairing to PairingFile_*.plist and deletes it.
+    public static let sideStoreLegacyPairingFilePath = docPath.appendingPathComponent("SideStore/Documents/ALTPairingFile.mobiledevicepairing")
+    public static let sideStorePairingFilePaths = [
+        sideStoreLegacyPairingFilePath,
+        docPath.appendingPathComponent("SideStore/Documents/PairingFile_Lockdown.plist"),
+        docPath.appendingPathComponent("SideStore/Documents/PairingFile_RemoteRP.plist"),
+    ]
+    
+    // keep a pairing file imported before LCPairingFile existed, before SideStore gets to delete it
+    public static func adoptLegacyPairingFile() {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: pairingFilePath.path) && fm.fileExists(atPath: sideStoreLegacyPairingFilePath.path) {
+            try? fm.copyItem(at: sideStoreLegacyPairingFilePath, to: pairingFilePath)
+        }
+    }
+    
+    public static func isPairingFileAvailable() -> Bool {
+        return ([pairingFilePath] + sideStorePairingFilePaths).contains { FileManager.default.fileExists(atPath: $0.path) }
+    }
     
     public static let lcGroupDocPath = {
         let fm = FileManager()

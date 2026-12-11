@@ -80,8 +80,8 @@ struct LCSettingsView: View {
     
     init() {
         _certificateDataFound = State(initialValue: LCSharedUtils.certificatePassword() != nil)
-        _pairingFileFound = State(initialValue: ((try? LCPath.pairingFilePath.checkResourceIsReachable()) ?? false) ||
-                                                ((try? LCPath.sideStoreLockdownPairingFilePath.checkResourceIsReachable()) ?? false))
+        LCPath.adoptLegacyPairingFile()
+        _pairingFileFound = State(initialValue: LCPath.isPairingFileAvailable())
         _store = State(initialValue: LCUtils.store())
     }
     
@@ -200,16 +200,18 @@ struct LCSettingsView: View {
                             } else {
                                 Button {
                                     try? FileManager.default.removeItem(at: LCPath.pairingFilePath)
-                                    try? FileManager.default.removeItem(at: LCPath.sideStoreLockdownPairingFilePath)
-                                    pairingFileFound = false
+                                    try? FileManager.default.removeItem(at: LCPath.sideStoreLegacyPairingFilePath)
+                                    // SideStore's own converted copies are left alone, StikJIT will still use them
+                                    pairingFileFound = LCPath.isPairingFileAvailable()
                                 } label: {
                                     Text("lc.settings.removePairingFile".loc)
                                 }
                             }
                         }
                         .betterFileImporter(isPresented: $isChoosingPairingFile, types: [.propertyList], multiple: false) { fileUrls in
+                            try? FileManager.default.removeItem(at: LCPath.pairingFilePath)
                             try? FileManager.default.moveItem(at: fileUrls[0], to: LCPath.pairingFilePath)
-                            pairingFileFound = true
+                            pairingFileFound = LCPath.isPairingFileAvailable()
                         } onDismiss: {
                             isChoosingPairingFile = false
                         }

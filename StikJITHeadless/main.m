@@ -41,10 +41,16 @@ int StikJITHeadlessMain(void) {
         return StikJITExitWithError(e.localizedDescription);
     }
     
-    NSURL *pairingFile = [sandboxURL URLByAppendingPathComponent:@"ALTPairingFile.mobiledevicepairing"];
-    if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) {
-        // SideStore moves the pairing file here on launch and deletes the original
-        pairingFile = [sandboxURL URLByAppendingPathComponent:@"PairingFile_Lockdown.plist"];
+    // LiveContainer's own copy first, then SideStore's. SideStore moves ALTPairingFile.mobiledevicepairing to
+    // PairingFile_*.plist on launch and deletes it.
+    NSURL *pairingFile = [sandboxURL URLByAppendingPathComponent:@"LCPairingFile.mobiledevicepairing"];
+    NSURL *legacyPairingFile = [sandboxURL URLByAppendingPathComponent:@"ALTPairingFile.mobiledevicepairing"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path] && [NSFileManager.defaultManager fileExistsAtPath:legacyPairingFile.path]) {
+        [NSFileManager.defaultManager copyItemAtURL:legacyPairingFile toURL:pairingFile error:nil];
+    }
+    for (NSString *name in @[@"ALTPairingFile.mobiledevicepairing", @"PairingFile_Lockdown.plist", @"PairingFile_RemoteRP.plist"]) {
+        if ([NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) break;
+        pairingFile = [sandboxURL URLByAppendingPathComponent:name];
     }
     NSURL *ddiPath = [sandboxURL URLByAppendingPathComponent:@"DMG"];
     if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) {
