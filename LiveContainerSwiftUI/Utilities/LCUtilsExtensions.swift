@@ -226,30 +226,17 @@ extension LCUtils {
         return false
     }
 
-    // Only used by the built-in StikJIT launch in the main app. Runs the user's shortcut if one is set, otherwise asks
-    // LocalDevVPN directly. Either way we get sent back via <scheme>:// once it is done.
+    // Only used by the built-in StikJIT launch in the main app. LocalDevVPN turns the tunnel on, then opens <scheme>:// to come back.
     static func connectLocalDevVPNIfNeeded(onServerMessage: ((String) -> Void)? = nil) async {
         if isLocalDevVPNConnected() {
             return
         }
-        guard let scheme = LCUtils.appUrlScheme() else {
+        guard let scheme = LCUtils.appUrlScheme(), let enableURL = URL(string: "localdevvpn://enable?scheme=\(scheme)") else {
             return
         }
-        let shortcutName = appGroupUserDefault.string(forKey: "LCLocalDevVPNShortcut")?.trimmingCharacters(in: .whitespaces) ?? ""
-        let enableURL: URL?
-        if !shortcutName.isEmpty {
-            var allowed = CharacterSet.urlQueryAllowed
-            allowed.remove(charactersIn: "&=+:/?")
-            let name = shortcutName.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
-            let callback = "\(scheme)://".addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
-            enableURL = URL(string: "shortcuts://x-callback-url/run-shortcut?name=\(name)&x-success=\(callback)&x-cancel=\(callback)&x-error=\(callback)")
-            onServerMessage?("LocalDevVPN is not connected, running shortcut \"\(shortcutName)\"...")
-        } else {
-            enableURL = URL(string: "localdevvpn://enable?scheme=\(scheme)")
-            onServerMessage?("LocalDevVPN is not connected, opening it...")
-        }
-        guard let enableURL, await UIApplication.shared.open(enableURL) else {
-            onServerMessage?(shortcutName.isEmpty ? "Unable to open LocalDevVPN. Is it installed?" : "Unable to run the shortcut.")
+        onServerMessage?("LocalDevVPN is not connected, opening it...")
+        guard await UIApplication.shared.open(enableURL) else {
+            onServerMessage?("Unable to open LocalDevVPN. Is it installed?")
             return
         }
         // wait until LocalDevVPN has sent us back and the tunnel is up

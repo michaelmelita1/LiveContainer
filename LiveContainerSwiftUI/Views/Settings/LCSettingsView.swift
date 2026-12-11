@@ -59,7 +59,6 @@ struct LCSettingsView: View {
     @AppStorage("LCSideJITServerAddress", store: LCUtils.appGroupUserDefault) var sideJITServerAddress : String = ""
     @AppStorage("LCDeviceUDID", store: LCUtils.appGroupUserDefault) var deviceUDID: String = ""
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) var JITEnabler: JITEnablerType = .SideJITServer
-    @AppStorage("LCLocalDevVPNShortcut", store: LCUtils.appGroupUserDefault) var localDevVPNShortcut: String = ""
     
     @State var store : Store = .Unknown
     
@@ -188,15 +187,6 @@ struct LCSettingsView: View {
                             Spacer()
                             TextField("", text: $deviceUDID)
                                 .multilineTextAlignment(.trailing)
-                        }
-                    }
-                    if JITEnabler == .StikJITHeadless {
-                        HStack {
-                            Text("VPN Shortcut")
-                            Spacer()
-                            TextField("Open LocalDevVPN", text: $localDevVPNShortcut)
-                                .multilineTextAlignment(.trailing)
-                                .autocorrectionDisabled()
                         }
                     }
                     if JITEnabler == .StikJITHeadless, sharedModel.multiLCStatus == 0 {
