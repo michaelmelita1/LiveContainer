@@ -207,6 +207,50 @@ extension LCUtils {
         }
     }
     
+    // LocalDevVPN's tunnel interface gets a 10.7.x.x address (10.7.1.1 by default)
+    static func isLocalDevVPNConnected() -> Bool {
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return false }
+        defer { freeifaddrs(ifaddr) }
+        for ptr in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let iface = ptr.pointee
+            guard let addr = iface.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET),
+                  (iface.ifa_flags & UInt32(IFF_UP)) != 0,
+                  String(cString: iface.ifa_name).hasPrefix("utun") else { continue }
+            var ip = addr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
+            var buf = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+            if inet_ntop(AF_INET, &ip, &buf, socklen_t(INET_ADDRSTRLEN)) != nil, String(cString: buf).hasPrefix("10.7.") {
+                return true
+            }
+        }
+        return false
+    }
+
+    // Only used by the built-in StikJIT launch in the main app. LocalDevVPN turns the tunnel on, then opens <scheme>:// to come back.
+    static func connectLocalDevVPNIfNeeded(onServerMessage: ((String) -> Void)? = nil) async {
+        if isLocalDevVPNConnected() {
+            return
+        }
+        guard let scheme = LCUtils.appUrlScheme(), let enableURL = URL(string: "localdevvpn://enable?scheme=\(scheme)") else {
+            return
+        }
+        onServerMessage?("LocalDevVPN is not connected, opening it...")
+        guard await UIApplication.shared.open(enableURL) else {
+            onServerMessage?("Unable to open LocalDevVPN. Is it installed?")
+            return
+        }
+        // wait until LocalDevVPN has sent us back and the tunnel is up
+        for _ in 0..<80 {
+            do { try await Task.sleep(nanoseconds: 250_000_000) } catch { return }
+            let isActive = await MainActor.run { UIApplication.shared.applicationState == .active }
+            if isActive && isLocalDevVPNConnected() {
+                onServerMessage?("LocalDevVPN connected.")
+                return
+            }
+        }
+        onServerMessage?("LocalDevVPN did not connect in time, continuing anyway.")
+    }
+
     public static func askForJIT(withScript script: String? = nil, appName: String? = nil, classicMode: UInt = 0, onServerMessage: ((String) -> Void)? = nil) async -> Bool {
         // if LiveContainer is installed by TrollStore
         let tsPath = "\(Bundle.main.bundlePath)/../_TrollStore"
@@ -344,6 +388,10 @@ extension LCUtils {
             }
             
         } else if jitEnabler == .StikJITHeadless {
+            await connectLocalDevVPNIfNeeded(onServerMessage: onServerMessage)
+            if Task.isCancelled {
+                return false
+            }
             LCSharedUtils.launchToGuestApp(withClassicMode: classicMode)
             return true
         } else if jitEnabler == .StikJIT || jitEnabler == .StikJITLC {
