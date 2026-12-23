@@ -43,24 +43,35 @@ int StikJITHeadlessMain(void) {
     
     // LiveContainer's own copy first, then SideStore's. SideStore moves ALTPairingFile.mobiledevicepairing to
     // PairingFile_*.plist on launch and deletes it.
-    NSURL *pairingFile = [sandboxURL URLByAppendingPathComponent:@"LCPairingFile.mobiledevicepairing"];
+    NSURL *ownPairingFile = [sandboxURL URLByAppendingPathComponent:@"LCPairingFile.mobiledevicepairing"];
     NSURL *legacyPairingFile = [sandboxURL URLByAppendingPathComponent:@"ALTPairingFile.mobiledevicepairing"];
-    if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path] && [NSFileManager.defaultManager fileExistsAtPath:legacyPairingFile.path]) {
-        [NSFileManager.defaultManager copyItemAtURL:legacyPairingFile toURL:pairingFile error:nil];
+    if (![NSFileManager.defaultManager fileExistsAtPath:ownPairingFile.path] && [NSFileManager.defaultManager fileExistsAtPath:legacyPairingFile.path]) {
+        [NSFileManager.defaultManager copyItemAtURL:legacyPairingFile toURL:ownPairingFile error:nil];
     }
-    for (NSString *name in @[@"ALTPairingFile.mobiledevicepairing", @"PairingFile_Lockdown.plist", @"PairingFile_RemoteRP.plist"]) {
-        if ([NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) break;
-        pairingFile = [sandboxURL URLByAppendingPathComponent:name];
+    NSMutableArray<NSString *> *pairingFileNames = [NSMutableArray new];
+    for (NSString *name in @[@"LCPairingFile.mobiledevicepairing", @"ALTPairingFile.mobiledevicepairing", @"PairingFile_Lockdown.plist", @"PairingFile_RemoteRP.plist"]) {
+        if ([NSFileManager.defaultManager fileExistsAtPath:[sandboxURL URLByAppendingPathComponent:name].path]) {
+            [pairingFileNames addObject:name];
+        }
     }
     NSURL *ddiPath = [sandboxURL URLByAppendingPathComponent:@"DMG"];
-    if (![NSFileManager.defaultManager fileExistsAtPath:pairingFile.path]) {
+    if (pairingFileNames.count == 0) {
         return StikJITExitWithError(@"Pairing file is not set.");
     }
-    
+
     pid_t pid = [appInfo[@"pid"] unsignedIntValue];
     NSString *scriptJs = appInfo[@"script"];
-    NSString *error = [StikJITWrapper enableJITWith:pid timeout:0.2 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
-    if (error.length < 1) return 0;
+    NSString *error;
+    for (NSString *name in pairingFileNames) {
+        NSURL *pairingFile = [sandboxURL URLByAppendingPathComponent:name];
+        error = [StikJITWrapper enableJITWith:pid timeout:0.2 pairingFile:pairingFile ddiPath:ddiPath scriptJs:scriptJs];
+        if (error.length < 1) return 0;
+        // the file is in a format this iOS version can't use (lockdown vs RemotePairing), try the next one
+        if (![error containsString:@"Plist("] && ![error containsString:@"missing field"]) {
+            break;
+        }
+    }
+    error = [error stringByAppendingFormat:@"\n\nPairing files found: %@", [pairingFileNames componentsJoinedByString:@", "]];
     if ([error containsString:@"Timed out connecting to"]) {
         error = [error stringByAppendingString:@"\n\nIs LocalDevVPN connected?"];
         // FIXME: auto open URL does not work
